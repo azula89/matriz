@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matriz de literatura</title>
+<style>
+:root{--ink:#1d1d1b;--mute:#6b6a65;--line:#dedcd5;--bg:#faf9f6;--head:#efede6;--hit:#fff3b0}
+*{box-sizing:border-box}
+body{margin:0;padding:32px 28px;font:15px/1.5 Georgia,'Times New Roman',serif;color:var(--ink);background:var(--bg)}
+h1{font-size:24px;margin:0 0 4px}
+p.sub{margin:0 0 20px;color:var(--mute);font:13px/1.4 system-ui,sans-serif}
+.bar{display:flex;gap:12px;align-items:center;margin-bottom:12px;font:14px system-ui,sans-serif}
+.bar input{flex:1;max-width:420px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+.count{color:var(--mute)}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+table{border-collapse:collapse;width:100%;min-width:1100px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--head);font:600 13px system-ui,sans-serif;position:sticky;top:0}
+th button{all:unset;cursor:pointer;display:block;width:100%}
+th button:focus-visible{outline:2px solid #3a6ea5;outline-offset:2px}
+th .arr{color:var(--mute);margin-left:4px}
+tr.filters th{background:#fff;padding:6px 8px}
+tr.filters input{width:100%;padding:5px 6px;border:1px solid var(--line);border-radius:4px;font:12px system-ui,sans-serif}
+td{font-size:14px}
+mark{background:var(--hit);padding:0}
+</style></head><body>
+<h1>Matriz de literatura</h1>
+<p class="sub">Una fila por texto. Haz clic en un encabezado para ordenar; usa la búsqueda general o los filtros por columna.</p>
+<div class="bar"><input id="q" type="search" placeholder="Buscar en toda la tabla…" aria-label="Buscar en toda la tabla"><span class="count" id="n"></span></div>
+<div class="wrap"><table><thead><tr id="hdr"></tr><tr class="filters" id="flt"></tr></thead><tbody id="tb"></tbody></table></div>
+<script>
+const COLS=["Autores y año", "Pregunta de investigación", "Método", "Datos o casos", "Hallazgo principal", "Cita textual (página)"], DATA=[["Lizcano-Prada, J., Mesías, F. J., Lami, O., Sama-Berrocal, C. y Maestre-Matos, M. (2024)", "No formula una pregunta explícita. Objetivo declarado: «identificar los factores que influyen en el comportamiento sostenible del consumo de alimentos entre la población colombiana y con un enfoque específico en el desperdicio de alimentos» (p. 400).", "Encuesta en línea con escala Likert 1-5 y muestreo por cuotas (edad y género); PLS-SEM con SmartPLS sobre la Teoría del Comportamiento Planificado (bootstrapping, 5000 muestras); análisis de clúster en dos pasos (Ward + k-means) en IBM SPSS v.21, que da 3 segmentos; modelo replicado en cada clúster (pp. 402-405, 407).", "720 cuestionarios válidos de consumidores colombianos mayores de 18 años; encuesta difundida de julio a septiembre de 2023 por listas de distribución (asociaciones profesionales y empresariales, profesores universitarios, estudiantes de posgrado); piloto con 20 participantes (pp. 401-402).", "El control conductual percibido es el predictor más fuerte de la intención de reducir el desperdicio (coef. 0,315), seguido de las normas subjetivas (0,296) y la actitud (0,256); la intención predice con fuerza el comportamiento (0,720). R² intención = 0,509; R² comportamiento = 0,58. Por clúster: en las «Mujeres comprometidas en la compra y cocinado» las normas subjetivas pesan más, y en los «Hombres jóvenes y de mediana edad...» las normas subjetivas no son significativas (pp. 407, 409, 413).", "«se encontró que \"CCP\" tiene el valor de coeficiente de ruta más alto» (p. 407)"]];
+let sortCol=-1, dir=1;
+const hdr=document.getElementById('hdr'), flt=document.getElementById('flt'), tb=document.getElementById('tb'), q=document.getElementById('q');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+COLS.forEach((c,i)=>{
+  const th=document.createElement('th'); th.setAttribute('aria-sort','none');
+  th.innerHTML='<button>'+esc(c)+'<span class="arr"></span></button>';
+  th.querySelector('button').onclick=()=>{dir=(sortCol===i)?-dir:1; sortCol=i; render();};
+  hdr.appendChild(th);
+  const f=document.createElement('th'); f.innerHTML='<input type="search" aria-label="Filtrar '+esc(c)+'" placeholder="Filtrar…">';
+  f.querySelector('input').oninput=render; flt.appendChild(f);
+});
+q.oninput=render;
+function hl(text,terms){let h=esc(text); terms.filter(Boolean).forEach(t=>{
+  const re=new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'); h=h.replace(re,'<mark>$1</mark>');}); return h;}
+function render(){
+  const g=norm(q.value.trim()), fs=[...flt.querySelectorAll('input')].map(x=>norm(x.value.trim()));
+  let rows=DATA.filter(r=>(!g||r.some(v=>norm(v).includes(g)))&&fs.every((f,i)=>!f||norm(r[i]).includes(f)));
+  if(sortCol>=0) rows=[...rows].sort((a,b)=>dir*a[sortCol].localeCompare(b[sortCol],'es',{numeric:true}));
+  [...hdr.children].forEach((th,i)=>{th.setAttribute('aria-sort',i===sortCol?(dir>0?'ascending':'descending'):'none');
+    th.querySelector('.arr').textContent=i===sortCol?(dir>0?'▲':'▼'):'';});
+  tb.innerHTML=rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+hl(v,[q.value.trim(),flt.querySelectorAll('input')[i].value.trim()])+'</td>').join('')+'</tr>').join('')
+    ||'<tr><td colspan="'+COLS.length+'">Ninguna fila coincide.</td></tr>';
+  document.getElementById('n').textContent=rows.length+' de '+DATA.length+' textos';
+}
+render();
+</script></body></html>
